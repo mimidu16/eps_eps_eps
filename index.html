@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suivi EPS - Carrousel par séance</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 { margin-bottom: 20px; }
+
+    /* Carrousel horizontal (séances) */
+    .carousel-container {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      display: flex;
+      gap: 30px;
+      padding: 10px 0;
+      margin: 0;
+      scrollbar-width: none;       /* Firefox */
+      -ms-overflow-style: none;    /* IE/Edge */
+    }
+    .carousel-container::-webkit-scrollbar {
+      display: none;               /* Chrome/Safari */
+    }
+
+    .seance {
+      flex: 0 0 320px; /* largeur fixe séance */
+      min-width: 320px;
+      max-width: 320px;
+      height: 500px; /* hauteur fixe séance */
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 15px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .seance h2 {
+      margin-bottom: 10px;
+      color: #007bff;
+    }
+
+    .search-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      padding: 5px 0;
+      width: 280px;   /* même largeur que les cards */
+      margin-bottom: 10px;
+    }
+
+    .search-bar input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    /* Zone scrollable des élèves */
+    .students-container {
+      flex: 1;
+      overflow-y: auto;
+      height: 100%;
+      width: 100%;
+      padding-right: 5px;
+      scrollbar-width: none;         /* Firefox */
+      -ms-overflow-style: none;      /* IE/Edge */
+      scroll-snap-type: y mandatory; /* snap vertical */
+    }
+    .students-container::-webkit-scrollbar {
+      display: none;                 /* Chrome/Safari */
+    }
+
+    .student-card {
+      background: #eef4ff;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 0 auto 15px auto;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      scroll-snap-align: start;
+
+      width: 280px;
+      height: 300px;
+
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .student-card h3 {
+      margin: 5px 0 10px;
+      font-size: 18px;
+      color: #333;
+    }
+
+    .choice {
+      margin: 8px 0;
+    }
+
+    select {
+      padding: 5px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .btn {
+      margin: 10px;
+      padding: 10px 20px;
+      border: none; border-radius: 6px;
+      cursor: pointer; font-size: 14px; font-weight: bold;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .btn-save { background: #28a745; color: white; }
+  </style>
+</head>
+<body>
+
+  <h1>Suivi EPS - Carrousel par séance</h1>
+
+  <div class="carousel-container" id="carousel"></div>
+
+  <div>
+    <button class="btn btn-save" onclick="saveData()">💾 Sauvegarder</button>
+  </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", ()=>{
+  const nbSeances = 12;
+  const eleves = ["Isabelle","Luis","Miguel","Amélia","Dïamond","Lorèna"];
+  const carousel=document.getElementById("carousel");
+
+  // Génération des séances
+  for(let s=1;s<=nbSeances;s++){
+    const seance=document.createElement("div");
+    seance.className="seance";
+    seance.innerHTML=`<h2>Séance ${s}</h2>
+      <div class="search-bar">
+        <input type="text" placeholder="🔍 Rechercher un élève..." oninput="filterStudents(this, ${s})">
+      </div>
+      <div class="students-container" id="students-${s}"></div>
+    `;
+
+    const studentsContainer=seance.querySelector(".students-container");
+
+    // Génération des élèves dans la séance
+    eleves.forEach(nom=>{
+      const card=document.createElement("div");
+      card.className="student-card";
+      card.dataset.nom=nom.toLowerCase();
+      card.innerHTML=`
+        <h3>${nom}</h3>
+        <div class="choice">
+          <label>Tenue :
+            <select data-type="tenue" data-eleve="${nom}" data-seance="${s}">
+              <option value="oui">Oui</option>
+              <option value="non">Non</option>
+            </select>
+          </label>
+        </div>
+        <div class="choice">
+          <label>Attitude :
+            <select data-type="attitude" data-eleve="${nom}" data-seance="${s}">
+              <option value="neutre">Neutre</option>
+              <option value="bonne">Bonne</option>
+              <option value="mauvaise">Mauvaise</option>
+            </select>
+          </label>
+        </div>`;
+      studentsContainer.appendChild(card);
+    });
+
+    carousel.appendChild(seance);
+  }
+
+  // Recherche élève
+  window.filterStudents=function(input, s){
+    const value=input.value.toLowerCase();
+    document.querySelectorAll(`#students-${s} .student-card`).forEach(card=>{
+      if(card.dataset.nom.includes(value)){
+        card.style.display="flex";
+      } else {
+        card.style.display="none";
+      }
+    });
+  }
+
+  // Sauvegarde locale
+  function saveData(){
+    let data={};
+    document.querySelectorAll("select").forEach(sel=>{
+      const {type, eleve, seance}=sel.dataset;
+      if(!data[eleve]) data[eleve]={};
+      if(!data[eleve][seance]) data[eleve][seance]={};
+      data[eleve][seance][type]=sel.value;
+    });
+    localStorage.setItem("epsCarrousel",JSON.stringify(data));
+    alert("✅ Données sauvegardées !");
+  }
+  window.saveData=saveData;
+
+  // Chargement
+  function loadData(){
+    let data=JSON.parse(localStorage.getItem("epsCarrousel"));
+    if(!data) return;
+    document.querySelectorAll("select").forEach(sel=>{
+      const {type, eleve, seance}=sel.dataset;
+      if(data[eleve] && data[eleve][seance] && data[eleve][seance][type]){
+        sel.value=data[eleve][seance][type];
+      }
+    });
+  }
+  loadData();
+});
+</script>
+
+</body>
+</html>
